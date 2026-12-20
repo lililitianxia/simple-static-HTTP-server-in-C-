@@ -127,7 +127,7 @@ def t_mime():
         ("/app.js", "application/javascript", 652),
         ("/note.txt", "text/plain", 478),
         ("/img/photo.jpg", "image/jpeg", 3698),
-        ("/img/banner.png", "image/png", 56917),
+        ("/img/banner.png", "image/png", 74030),
     ]
     for path, want_type, want_size in cases:
         code, h, body, _ = get(path)
