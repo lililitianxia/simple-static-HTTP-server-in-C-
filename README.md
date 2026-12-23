@@ -2,7 +2,7 @@
 
 C 语言程序设计大作业 · 第 8 题：**简易 HTTP 静态文件服务器**（Windows / MinGW-W64 版，**3 人 3 模块固定线程池重构版**）。
 
-仅依赖 C 标准库与 Windows 原生 API（Winsock2 + 线程/信号量），无任何第三方库。完整实现**题库 8 项基本功能要求 + 3 项扩展加分项（POST 表单留言板 `/guestbook` + 配置文件 `server.conf` + 访问统计页 `/stats`）**，采用 **3 个核心模块（3 个 `.c` + 3 个 `.h`，共 1871 行）**，严格 1 对 1 对应 3 人分工，兼顾代码精简易读与高并发工程稳定性。
+仅依赖 C 标准库与 Windows 原生 API（Winsock2 + 线程/信号量），无任何第三方库。完整实现**题库 8 项基本功能要求 + 3 项扩展项（POST 表单留言板 `/guestbook` + 配置文件 `server.conf` + 访问统计页 `/stats`）**，采用 **3 个核心模块（3 个 `.c` + 3 个 `.h`，共 1871 行）**，严格 1 对 1 对应 3 人分工，兼顾代码精简易读与高并发工程稳定性。
 
 ---
 
@@ -74,15 +74,4 @@ python tests\test_server.py
 
 :: 服务器已启动时，一键演示 100 并发 + 12 条安全攻击拦截 + 最近日志
 python tests\stress_demo.py
-```
-
----
-
-## 四、学习与答辩资料
-- **零基础逐行精读教程（推荐按顺序看，可直接把 B/C 份发给组员）**：
-  - [docs/TUTORIAL_0_OVERVIEW.md](docs/TUTORIAL_0_OVERVIEW.md) —— 总览、三级知识标记、5 个基础 C 难点小课堂与 14 步请求接力表
-  - [docs/TUTORIAL_B_HTTP.md](docs/TUTORIAL_B_HTTP.md) —— 成员 B：`http.h` + `http.c` 逐行精读 + 5 道抽查题
-  - [docs/TUTORIAL_C_FILES_LOG.md](docs/TUTORIAL_C_FILES_LOG.md) —— 成员 C：`files.h` + `files.c` 逐行精读 + 5 道抽查题
-  - [docs/TUTORIAL_A_NET_POOL.md](docs/TUTORIAL_A_NET_POOL.md) —— 成员 A：`net.h` + `main.c` 逐行精读 + 5 道抽查题
-- **答辩速成**：[docs/DEFENSE_GUIDE.md](docs/DEFENSE_GUIDE.md) —— 1 分钟全局图、3 人台词与老师高频追问 12 问标准回答。
-- **写课程报告直接参考**：[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) —— 包含整体架构图、固定线程池「叫号机 + 16 窗口」原理与三层路径安全防御报告素材。
+``
