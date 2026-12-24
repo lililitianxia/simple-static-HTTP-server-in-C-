@@ -37,14 +37,6 @@ C 语言程序设计大作业 · 第 8 题：**简易 HTTP 静态文件服务器
 ├── tests/
 │   ├── test_server.py           35 项全自动验收脚本（含 14 条安全样本 + 100 并发 + 扩展 2/3/4）
 │   └── stress_demo.py           答辩现场一键并发压测 + 穿越攻击 + 日志抽查脚本
-├── docs/
-│   ├── DEFENSE_GUIDE.md         答辩通关指南（1 分钟全局图、3 人台词、高频 12 问）
-│   ├── ARCHITECTURE.md          架构原理、固定线程池图解与路径安全报告素材
-│   ├── TUTORIAL_0_OVERVIEW.md   逐行精读教程 0：总览、5 个 C 前置小课堂与 14 步接力图
-│   ├── TUTORIAL_B_HTTP.md       逐行精读教程 B：成员 B（http.h + http.c + 5 道抽查题）
-│   ├── TUTORIAL_C_FILES_LOG.md  逐行精读教程 C：成员 C（files.h + files.c + 5 道抽查题）
-│   └── TUTORIAL_A_NET_POOL.md   逐行精读教程 A：成员 A（net.h + main.c + 5 道抽查题）
-├── labs/threads/                配套线程基础实验（串行/并发、竞态、加锁、死锁）
 ├── build.bat                    Windows 一键编译
 └── run.bat                      Windows 一键启动
 ```
