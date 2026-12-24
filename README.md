@@ -55,7 +55,7 @@ gcc -O2 -Wall -Wextra -std=c11 src\main.c src\http.c src\files.c -o httpserver.e
 ### 2. 运行
 双击 `run.bat`（自动读取同目录 `server.conf`），或通过命令行参数覆盖配置：
 ```bat
-httpserver.exe -c server.conf -p 8080 -r www -l access.log
+./httpserver.exe -c server.conf -p 8080 -r www -l access.log
 ```
 浏览器访问首页 <http://127.0.0.1:8080/>、在线留言板 <http://127.0.0.1:8080/guestbook> 或实时统计页 <http://127.0.0.1:8080/stats>。
 
