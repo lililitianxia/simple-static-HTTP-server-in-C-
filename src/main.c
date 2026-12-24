@@ -104,6 +104,93 @@ void set_socket_timeout(SOCKET s, int seconds)
 /* ---------------------------------------------------------------------------
  * 三、单连接 HTTP 请求处理流程
  * --------------------------------------------------------------------------- */
+
+size_t find_eoh(const char *buf, size_t used)
+{
+    size_t i;
+    if (used < 4) return 0;
+    for (i = 0; i + 3 < used; ++i)
+        if (buf[i] == '\r' && buf[i + 1] == '\n' &&
+            buf[i + 2] == '\r' && buf[i + 3] == '\n')
+            return i + 4;
+    return 0;
+}
+
+size_t recv_http_header(SOCKET s, char *buf, size_t cap, size_t *out_used)
+{
+    size_t used = 0;
+    while (used < cap - 1) {
+        int    n = net_recv(s, buf + used, cap - 1 - used);
+        size_t eoh;
+        if (n <= 0) break;
+        used += (size_t)n;
+        buf[used] = '\0';
+        eoh = find_eoh(buf, used);
+        if (eoh != 0) { *out_used = used; return eoh; }
+    }
+    *out_used = used;
+    return 0;
+}
+
+int recv_http_body(SOCKET s, const char *initial, size_t initial_len,
+                   long content_length, char *body_out, size_t cap)
+{
+    size_t want, got;
+
+    if (content_length < 0 || content_length > HTTP_MAX_BODY ||
+        (size_t)content_length >= cap) {
+        return -1;
+    }
+    want = (size_t)content_length;
+    got  = (initial_len < want) ? initial_len : want;
+    if (got > 0) memcpy(body_out, initial, got);
+
+    while (got < want) {
+        int n = net_recv(s, body_out + got, want - got);
+        if (n <= 0) return -1;
+        got += (size_t)n;
+    }
+    body_out[want] = '\0';
+    return 0;
+}
+
+void handle_connection(const Conn *c)
+{
+    char   buf[HTTP_MAX_RAW + 1];
+    char   body[HTTP_MAX_BODY + 1];
+    size_t used = 0, eoh;
+
+    set_socket_timeout(c->sock, CONN_TIMEOUT_SEC);
+    eoh = recv_http_header(c->sock, buf, sizeof(buf), &used);
+
+    if (eoh == 0) {
+        if (used > 0) {
+            int n = http_send_error(c->sock, 400, "Bad Request",
+                                    "请求头不完整或超过服务器上限", 0, NULL);
+            log_access(c->ip, "-", "-", 400, n > 0 ? (long)n : 0);
+        }
+    } else {
+        HttpRequest req;
+        long        bytes = 0;
+        body[0] = '\0';
+        if (http_parse(buf, eoh, &req) != 0) {
+            int n = http_send_error(c->sock, 400, "Bad Request",
+                                    "请求行或请求头格式非法", 0, NULL);
+            log_access(c->ip, "-", "-", 400, n > 0 ? (long)n : 0);
+        } else if (strcmp(req.method, "POST") == 0 && req.content_length > 0 &&
+                   recv_http_body(c->sock, buf + eoh, used - eoh,
+                                  req.content_length, body, sizeof(body)) != 0) {
+            int n = http_send_error(c->sock, 400, "Bad Request",
+                                    "POST 请求体不完整或超过 4096 字节上限", 0, NULL);
+            log_access(c->ip, req.method, req.target, 400, n > 0 ? (long)n : 0);
+        } else {
+            int status = handle_request(c, &req, body, &bytes);
+            log_access(c->ip, req.method, req.target, status, bytes);
+        }
+    }
+    closesocket(c->sock);
+}
+
 int handle_request(const Conn *c, const HttpRequest *req, const char *body, long *bytes)
 {
     char  full[2048], mime[128];
@@ -237,92 +324,6 @@ int handle_request(const Conn *c, const HttpRequest *req, const char *body, long
     }
     fclose(fp);
     return 200;
-}
-
-size_t find_eoh(const char *buf, size_t used)
-{
-    size_t i;
-    if (used < 4) return 0;
-    for (i = 0; i + 3 < used; ++i)
-        if (buf[i] == '\r' && buf[i + 1] == '\n' &&
-            buf[i + 2] == '\r' && buf[i + 3] == '\n')
-            return i + 4;
-    return 0;
-}
-
-size_t recv_http_header(SOCKET s, char *buf, size_t cap, size_t *out_used)
-{
-    size_t used = 0;
-    while (used < cap - 1) {
-        int    n = net_recv(s, buf + used, cap - 1 - used);
-        size_t eoh;
-        if (n <= 0) break;
-        used += (size_t)n;
-        buf[used] = '\0';
-        eoh = find_eoh(buf, used);
-        if (eoh != 0) { *out_used = used; return eoh; }
-    }
-    *out_used = used;
-    return 0;
-}
-
-int recv_http_body(SOCKET s, const char *initial, size_t initial_len,
-                   long content_length, char *body_out, size_t cap)
-{
-    size_t want, got;
-
-    if (content_length < 0 || content_length > HTTP_MAX_BODY ||
-        (size_t)content_length >= cap) {
-        return -1;
-    }
-    want = (size_t)content_length;
-    got  = (initial_len < want) ? initial_len : want;
-    if (got > 0) memcpy(body_out, initial, got);
-
-    while (got < want) {
-        int n = net_recv(s, body_out + got, want - got);
-        if (n <= 0) return -1;
-        got += (size_t)n;
-    }
-    body_out[want] = '\0';
-    return 0;
-}
-
-void handle_connection(const Conn *c)
-{
-    char   buf[HTTP_MAX_RAW + 1];
-    char   body[HTTP_MAX_BODY + 1];
-    size_t used = 0, eoh;
-
-    set_socket_timeout(c->sock, CONN_TIMEOUT_SEC);
-    eoh = recv_http_header(c->sock, buf, sizeof(buf), &used);
-
-    if (eoh == 0) {
-        if (used > 0) {
-            int n = http_send_error(c->sock, 400, "Bad Request",
-                                    "请求头不完整或超过服务器上限", 0, NULL);
-            log_access(c->ip, "-", "-", 400, n > 0 ? (long)n : 0);
-        }
-    } else {
-        HttpRequest req;
-        long        bytes = 0;
-        body[0] = '\0';
-        if (http_parse(buf, eoh, &req) != 0) {
-            int n = http_send_error(c->sock, 400, "Bad Request",
-                                    "请求行或请求头格式非法", 0, NULL);
-            log_access(c->ip, "-", "-", 400, n > 0 ? (long)n : 0);
-        } else if (strcmp(req.method, "POST") == 0 && req.content_length > 0 &&
-                   recv_http_body(c->sock, buf + eoh, used - eoh,
-                                  req.content_length, body, sizeof(body)) != 0) {
-            int n = http_send_error(c->sock, 400, "Bad Request",
-                                    "POST 请求体不完整或超过 4096 字节上限", 0, NULL);
-            log_access(c->ip, req.method, req.target, 400, n > 0 ? (long)n : 0);
-        } else {
-            int status = handle_request(c, &req, body, &bytes);
-            log_access(c->ip, req.method, req.target, status, bytes);
-        }
-    }
-    closesocket(c->sock);
 }
 
 /* ---------------------------------------------------------------------------
